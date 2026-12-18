@@ -1,186 +1,150 @@
-# Uplift Modeling on the Criteo Advertising RCT — A Compliance-Corrected Pipeline
+# Uplift Modeling on the Criteo Advertising RCT
 
-Causal inference on a 13.9M-row randomized controlled trial, with an emphasis on getting the
-identification right before getting the model right.
+**Who should get the ad, and is it worth paying for?** This is a causal inference and uplift modeling
+study of a 13.98-million-user randomized advertising experiment. It is split into six phases and covers
+data engineering, causal identification, uplift learners, profit-based targeting and a locked holdout test.
 
 **Author:** Harsh Ranjan · BS-MS Economics, IIT Kharagpur
+
+[![Website](https://img.shields.io/badge/Interactive%20study-live-2ea44f)](https://harsh54pro.github.io/Uplift-Modeling-Marketing-Campaign-Data/)
+[![Wiki](https://img.shields.io/badge/Wiki-Uplift%20101-blue)](https://github.com/Harsh54pro/Uplift-Modeling-Marketing-Campaign-Data/wiki)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB)
+![LightGBM](https://img.shields.io/badge/LightGBM-uplift%20learners-orange)
+
+- **Interactive website:** https://harsh54pro.github.io/Uplift-Modeling-Marketing-Campaign-Data/
+- **Wiki course (10 lessons + glossary, formulas, case challenges):** https://github.com/Harsh54pro/Uplift-Modeling-Marketing-Campaign-Data/wiki
 
 ---
 
 ## TL;DR
 
-The Criteo uplift dataset ships with two treatment-like columns. One is randomized, one is not.
-The most widely circulated public solutions treat them as interchangeable — which discards the
-randomization the experiment exists to provide and produces a materially inflated estimate of
-advertising's effect.
-
-This repo:
-
-1. **Documents** the identification error and measures how large the resulting bias is.
-2. **Estimates** the Intent-to-Treat effect on the intact randomized population.
-3. **Recovers** the effect of actual ad exposure via an instrumental-variables (LATE) design.
-4. **Benchmarks** S-, T-, X- and DR-learners plus a causal forest with implemented-from-scratch
-   Qini/AUUC and bootstrapped confidence intervals.
-5. **Converts** the best ranking into a budget-constrained targeting policy with a profit optimum.
+1. **Assignment is randomized. Exposure is not.** Only 3.60% of users assigned to the campaign were ever
+   shown the ad. Assigned and control users are balanced on all 12 features (max |SMD| < 0.05).
+   Exposed users differ from control users on 11 of the 12 features (max |SMD| = 1.43).
+2. **The common shortcut gives the wrong answer.** Comparing exposed users with control users gives
+   **+5.18 pp** in conversion. The intent-to-treat effect of assignment is **+0.115 pp**, and the
+   instrumental-variables (Wald LATE) effect for compliers is **+3.20 pp**.
+3. **Reach explains most of the ranking.** A model that only predicts *who can be reached*
+   matches S-, T-, DR- and R-learners on Qini. More complex causal models did not show a clear ranking advantage.
+4. **The pricing model changes the decision.** With hypothetical prices of $50 per incremental conversion
+   and $0.05 per user, the best policy targets **10.94%** of holdout users when you pay per *assignment*.
+   It targets **96.89%** when you pay per *exposed* user.
+5. **The policies held up on the locked holdout.** All assignment-priced policies beat a budget-matched
+   random comparator, even at the lower bound of the Bonferroni-adjusted interval.
 
 ---
 
-## The problem
+## The identification problem
 
 | Column | Meaning | Randomized? |
 |---|---|---|
-| `treatment` | User was **assigned** to the ad campaign | **Yes** — by experimental design |
-| `exposure` | User was **actually shown** the ad | **No** — determined by ad-auction dynamics |
+| `treatment` | User was **assigned** to the campaign | **Yes**, by design |
+| `exposure` | User was **actually shown** the ad | **No**, it depends on ad auctions, inventory and user activity |
 
-Exposure sits downstream of assignment. Whether an assigned user is actually reached depends on
-bid wins, inventory, and session activity — all correlated with how commercially active that user
-already is. Exposure is an *outcome of the system*, not a coin flip.
+Many public solutions drop the `treatment=1, exposure=0` rows and treat `exposure` as the treatment.
+That conditions on a post-treatment variable. Reachable, high-activity users are then compared with
+everyone else, so the result mixes the effect of the ad with the fact that these users convert more anyway.
 
-The common public approach drops every `treatment=1, exposure=0` row and proceeds as though
-`exposure` were the treatment. This is **conditioning on a post-treatment variable**. The
-surviving "treated" group is a self-selected slice of reachable, high-activity users, and the
-resulting comparison against the control group confounds the ad's effect with the fact that
-reachable users convert more anyway.
-
-### Why this is not a nitpick
-
-Randomization guarantees covariate balance between **assigned** and **control** users. It
-guarantees nothing about **exposed** versus **control**. The notebook tests this directly using
-standardized mean differences on the 12 pre-treatment features — assignment is balanced, exposure
-is not, and the imbalance is large. Since the features are pre-treatment and assignment was
-random, any imbalance between exposed and control users is proof of selection rather than an
-artifact of the treatment.
-
----
-
-## The correction
-
-With one-sided non-compliance (no control user can be exposed), the Wald estimator identifies
-the average treatment effect for **compliers** — users exposed if and only if assigned:
+This study models the **assignment effect (ITT)** with randomization-based IPW and AIPW estimators.
+It recovers the **effect of exposure for compliers** with a Wald estimator, which is valid here because
+non-compliance is one-sided: no control user was exposed in any of the 13.98M rows.
 
 ```
 LATE = ITT_Y / ITT_D = (E[Y|Z=1] − E[Y|Z=0]) / (E[D|Z=1] − E[D|Z=0])
 ```
 
-where `Z` = `treatment` (instrument), `D` = `exposure` (endogenous regressor), `Y` = `conversion`.
+| Outcome | Naive exposed vs control | ITT (95% CI) | Wald LATE (95% CI) |
+|---|---:|---:|---:|
+| Conversion | 5.18 pp | 0.115 pp [0.108, 0.122] | 3.20 pp [3.01, 3.38] |
+| Visit | 37.63 pp | 1.034 pp [1.006, 1.063] | 28.70 pp [27.91, 29.49] |
 
-Three estimators are computed on identical data:
-
-| Estimator | Comparison | Valid? |
-|---|---|---|
-| Naive | exposed vs control, non-compliers deleted | ✗ selection-biased |
-| ITT | assigned vs control, full population | ✓ unbiased for assignment |
-| LATE | ITT scaled by first-stage compliance | ✓ unbiased for compliers |
-
-The gap between the naive figure and LATE is the measured cost of the shortcut.
+The first-stage effect is 0.0360 (robust F ≈ 444,000). Compliance is low, but the instrument is not weak.
 
 ---
 
-## Repo contents
+## Project phases
 
-```
-├── uplift_compliance_corrected.ipynb   # the full analysis
-├── README.md
-└── uplift_results.json                 # emitted by the notebook — all headline numbers
-```
+| Phase | Notebook | Observations | What it does |
+|---|---|---|---|
+| 1 | [`criteo_uplift_phase1_result.ipynb`](criteo_uplift_phase1_result.ipynb) | [notes](phase1_observations.md) | CSV → ZSTD Parquet (3.1 GB → 175 MB, 17.7×), integrity checks, compliance structure, covariate balance, naive vs ITT vs LATE |
+| 2 | [`criteo_uplift_phase2_result.ipynb`](criteo_uplift_phase2_result.ipynb) | [notes](phase2_observations.md) | Frozen hashed 60/20/20 split, LightGBM baselines (response-only, reachability-only, S-, T-learner), IPW Qini/AUUC |
+| 3 | [`criteo_uplift_phase3_result.ipynb`](criteo_uplift_phase3_result.ipynb) | [notes](phase3_observations.md) | Cross-fitted DR- and R-learners, AIPW evaluation, paired inference, separating reachability from responsiveness |
+| 4 | [`criteo_uplift_phase4_result.ipynb`](criteo_uplift_phase4_result.ipynb) | [notes](phase4_observations.md) | Compliance-aware profit optimization under assignment vs exposure pricing and budget caps, on validation only |
+| 5 | [`criteo_uplift_phase5_result.ipynb`](criteo_uplift_phase5_result.ipynb) | [notes](phase5_observations.md) | Locked holdout evaluation of the 10 frozen policies, IPW/AIPW gap diagnostics, ranking generalization |
+| 6 | [`criteo_uplift_phase6_export.ipynb`](criteo_uplift_phase6_export.ipynb) | — | Packages aggregate results into JSON with SHA-256 manifest for the website |
 
-## Notebook structure
+Model selection used only the validation split. The test split was scored once, in Phase 5.
 
-| Section | Contents |
-|---|---|
-| 0–1 | Config, stratified loading |
-| 2 | **Compliance diagnosis** — one-sidedness, compliance rate, SMD covariate-balance test |
-| 3 | **Bias quantification** — naive vs ITT vs LATE, delta-method CIs, first-stage strength |
-| 4 | Qini / AUUC / uplift@k implemented from scratch |
-| 5 | Train-test split on the full randomized population |
-| 6 | S-, T-, X-, DR-learners, causal forest, random baseline |
-| 7 | Model comparison, Qini & uplift curves, decile analysis |
-| 8 | **Heterogeneous LATE** — decile-level Wald ratios |
-| 9 | Budget-constrained targeting policy and profit curve |
-| 10 | Bootstrap stability of the model ranking |
-| 11–12 | JSON export, summary, limitations |
+### Holdout results (Phase 5, AIPW, hypothetical $50 value / $0.05 cost)
+
+| Pricing | Budget | Winning score | Users targeted | Est. profit | Gain vs random (adjusted CI) |
+|---|---:|---|---:|---:|---|
+| Per assignment | Unlimited | Response-only | 10.94% | $100,403 | $101,140 [78,293 – 123,986] |
+| Per assignment | $10,000 | DR-learner | 6.00% | $91,020 | $91,422 [68,791 – 114,053] |
+| Per exposure | $1,000 | Response-only | 2.34% | $82,026 | $56,055 [38,238 – 73,872] |
+| Per exposure | Unlimited | Reachability-only | 96.89% | $127,959 | −$12 [−246 – 222] |
+
+All dollar values are hypothetical incremental economics, not observed revenue or spend.
 
 ---
 
-## Methods implemented
+## Repository layout
 
-**Meta-learners.** S-learner (treatment as a feature), T-learner (two independent outcome
-models), X-learner (Künzel et al. 2019 — propensity-weighted combination of imputed treatment
-effects, designed for exactly the unbalanced-arm situation here), and DR-learner (cross-fitted
-AIPW pseudo-outcome, consistent if either the outcome models or the propensity model is correct).
-Causal forest via `econml` where installed.
-
-**Evaluation.** Qini coefficient, AUUC, and uplift@k are implemented directly rather than called
-from a library, because packages disagree on normalization conventions and published numbers are
-frequently not comparable across them. A random-targeting baseline is included throughout —
-without it, a positive Qini is uninterpretable. Model rankings are bootstrapped, so the
-conclusion is an interval rather than a single number.
-
-**Heterogeneous LATE.** Within each decile of predicted uplift, a local Wald ratio separates two
-very different explanations for a high uplift score: users who are genuinely *more persuadable*,
-versus users who are merely *easier to reach*. The first implies "target these users"; the second
-implies "fix ad delivery". Standard uplift pipelines cannot distinguish them.
+```
+├── criteo_uplift_phase1_result.ipynb … phase5_result.ipynb   # executed Kaggle notebooks
+├── criteo_uplift_phase6_export.ipynb                         # dashboard data export
+├── phase1_observations.md … phase5_observations.md           # written findings per phase
+├── result_json/                                              # aggregate results + SHA-256 manifest
+├── site/                                                     # interactive website (deployed to GitHub Pages)
+├── wiki/                                                     # source of the GitHub wiki
+├── Criteo-Uplift-Wiki.zip                                    # wiki bundle
+├── uplift_compliance_corrected.ipynb                         # earlier single-notebook version
+├── uplifting-complaince_reboot.ipynb, Phase_4_Criteo_Uplift.ipynb, uplifting-complaince_1.ipynb  # working drafts
+├── RESULTS.md, uplift_results.json                           # results of the earlier single-notebook version
+└── README.md
+```
 
 ---
 
 ## Running it
 
+The notebooks were run on Kaggle.
+
 ```bash
-pip install numpy pandas scikit-learn matplotlib statsmodels
-pip install lightgbm   # optional — falls back to sklearn HistGradientBoosting
-pip install econml     # optional — enables causal forest and DRIV sections
+pip install numpy pandas pyarrow scikit-learn lightgbm statsmodels matplotlib
 ```
 
-Download `criteo-uplift-v2.1.csv` from
-[Kaggle](https://www.kaggle.com/datasets/arashnic/uplift-modeling) and set `DATA_PATH` in the
-config cell.
-
-```python
-DATA_PATH   = "criteo-uplift-v2.1.csv"
-SAMPLE_FRAC = 0.15    # 0.15 to iterate; 1.0 for the final run
-OUTCOME     = "conversion"   # or "visit" — ~25x more positives, much tighter intervals
-```
-
-Sampling is stratified on the (treatment, exposure, outcome) cell so the rare
-treated-and-exposed-and-converted cell survives. Every figure in the notebook is recomputed from
-whatever sample is chosen; nothing is hard-coded.
+1. Download `criteo-uplift-v2.1.csv` from [Kaggle](https://www.kaggle.com/datasets/arashnic/uplift-modeling)
+   or the [Criteo AI Lab](https://ailab.criteo.com/criteo-uplift-prediction-dataset/).
+2. Run Phase 1 to build `criteo_uplift.parquet`. The file is about 175 MB and is not committed because it exceeds GitHub's 100 MB limit.
+3. Run Phases 2–6 in order. Each phase reads the artifacts saved by the previous one.
+4. To view the website locally, open `site/index.html` through a static server, for example:
+   ```bash
+   python -m http.server -d site 8000
+   ```
 
 ---
 
 ## Dataset
 
-Criteo AI Lab, *A Large Scale Benchmark for Uplift Modeling* (Diemert et al., AdKDD 2018).
-~13.9M users, 12 anonymized dense features (randomly projected, so no feature-level business
-interpretation is possible), one binary treatment indicator, an exposure indicator, and two
-binary outcomes (`visit`, `conversion`). Treatment share ≈ 84.6% — advertisers hold out only a
-small control group because withholding ads costs them revenue.
-
----
+Criteo AI Lab, *A Large Scale Benchmark for Uplift Modeling* (Diemert et al., AdKDD 2018), v2.1:
+13,979,592 users, 12 anonymized dense features (`f0`–`f11`), `treatment` (≈85% assigned),
+`exposure`, and the binary outcomes `visit` (4.70%) and `conversion` (0.29%).
 
 ## Limitations
 
-Stated plainly, because a causal claim is only as good as its assumptions:
-
-- **Compliance is low**, so LATE describes a small complier subgroup. It is not the ATE and
-  should not be quoted as "the effect of advertising" without that qualifier. A weak first stage
-  also inflates LATE variance, which is why its confidence interval is far wider than the ITT's.
-- **The exclusion restriction is untestable.** Assignment could in principle affect conversion
-  through channels other than exposure, such as retargeting spillovers.
-- **Features are anonymized random projections**, so only ranking performance is interpretable —
-  no feature-level business narrative is available.
-- **The benchmark pools several incrementality trials**, so "treatment" is an intent-to-treat
-  with one of several ads rather than a single well-defined intervention.
-- **Conversion is rare (~0.2%)**, so the control cell inside any top-k slice is thin. At small
-  `SAMPLE_FRAC` the model ranking may not be statistically distinguishable from random — the
-  notebook checks this explicitly and says so rather than reporting a winner regardless.
-
----
+- **LATE applies only to compliers** (3.6% of assigned users). It is not the population-average effect of advertising.
+- **The exclusion restriction cannot be tested.** Rows are assumed independent, and trial IDs are not available, so clustering cannot be checked.
+- **IPW and AIPW disagree, and the gap persists.** AIPW is about 17% lower for conversion on holdout. Both estimates are reported, and neither is assumed correct.
+- **Features are anonymized random projections**, so feature-level business interpretation is impossible.
+- **All prices are hypothetical.** Predicted budget feasibility does not guarantee actual spend.
 
 ## References
 
 - Diemert, E., Betlei, A., Renaudin, C., Amini, M-R. (2018). *A Large Scale Benchmark for Uplift Modeling.* AdKDD.
 - Künzel, S., Sekhon, J., Bickel, P., Yu, B. (2019). *Metalearners for estimating heterogeneous treatment effects using machine learning.* PNAS.
-- Wager, S., Athey, S. (2018). *Estimation and Inference of Heterogeneous Treatment Effects using Random Forests.* JASA.
+- Nie, X., Wager, S. (2021). *Quasi-oracle estimation of heterogeneous treatment effects.* Biometrika.
+- Kennedy, E. (2023). *Towards optimal doubly robust estimation of heterogeneous causal effects.* EJS.
 - Angrist, J., Imbens, G., Rubin, D. (1996). *Identification of Causal Effects Using Instrumental Variables.* JASA.
 - Chernozhukov, V. et al. (2018). *Double/debiased machine learning for treatment and structural parameters.* Econometrics Journal.
 - Radcliffe, N., Surry, P. (2011). *Real-World Uplift Modelling with Significance-Based Uplift Trees.*
