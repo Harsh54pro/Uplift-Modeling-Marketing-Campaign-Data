@@ -1,0 +1,266 @@
+{
+  "storage": [
+    {
+      "CSV MiB": 3097.6440629959,
+      "Parquet MiB": 175.0361127853,
+      "Compression ratio": 17.6971712506,
+      "Reduction %": 94.3493794243,
+      "Conversion seconds": 11.537778091,
+      "Reused": false
+    }
+  ],
+  "benchmark": [
+    {
+      "Format": "CSV",
+      "Seconds": 4.686803198
+    },
+    {
+      "Format": "Parquet",
+      "Seconds": 0.101961103
+    },
+    {
+      "Format": "Parquet repeat",
+      "Seconds": 0.102443449
+    }
+  ],
+  "quality": [
+    {
+      "Check": "f0_null",
+      "Count": 0
+    },
+    {
+      "Check": "f0_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f1_null",
+      "Count": 0
+    },
+    {
+      "Check": "f1_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f2_null",
+      "Count": 0
+    },
+    {
+      "Check": "f2_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f3_null",
+      "Count": 0
+    },
+    {
+      "Check": "f3_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f4_null",
+      "Count": 0
+    },
+    {
+      "Check": "f4_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f5_null",
+      "Count": 0
+    },
+    {
+      "Check": "f5_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f6_null",
+      "Count": 0
+    },
+    {
+      "Check": "f6_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f7_null",
+      "Count": 0
+    },
+    {
+      "Check": "f7_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f8_null",
+      "Count": 0
+    },
+    {
+      "Check": "f8_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f9_null",
+      "Count": 0
+    },
+    {
+      "Check": "f9_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f10_null",
+      "Count": 0
+    },
+    {
+      "Check": "f10_nonfinite",
+      "Count": 0
+    },
+    {
+      "Check": "f11_null",
+      "Count": 0
+    },
+    {
+      "Check": "f11_nonfinite",
+      "Count": 0
+    }
+  ],
+  "cells": [
+    {
+      "treatment": 0,
+      "exposure": 0,
+      "n": 2096937,
+      "conversions": 4063.0,
+      "visits": 80105.0,
+      "conversion_rate": 0.001937588,
+      "visit_rate": 0.0382009569,
+      "conversion_without_visit": 0
+    },
+    {
+      "treatment": 1,
+      "exposure": 0,
+      "n": 11454443,
+      "conversions": 13680.0,
+      "visits": 399314.0,
+      "conversion_rate": 0.0011942964,
+      "visit_rate": 0.0348610578,
+      "conversion_without_visit": 0
+    },
+    {
+      "treatment": 1,
+      "exposure": 1,
+      "n": 428212,
+      "conversions": 23031.0,
+      "visits": 177510.0,
+      "conversion_rate": 0.0537841069,
+      "visit_rate": 0.4145376589,
+      "conversion_without_visit": 0
+    }
+  ],
+  "balance": [
+    {
+      "feature": "f0",
+      "assigned_vs_control": -0.0068656193,
+      "exposed_vs_control": -0.8293280136
+    },
+    {
+      "feature": "f1",
+      "assigned_vs_control": 0.0239943938,
+      "exposed_vs_control": 0.4230796235
+    },
+    {
+      "feature": "f2",
+      "assigned_vs_control": -0.006240989,
+      "exposed_vs_control": 0.0236274045
+    },
+    {
+      "feature": "f3",
+      "assigned_vs_control": -0.0488363403,
+      "exposed_vs_control": -1.4312456265
+    },
+    {
+      "feature": "f4",
+      "assigned_vs_control": 0.0079656612,
+      "exposed_vs_control": 0.4351616955
+    },
+    {
+      "feature": "f5",
+      "assigned_vs_control": -0.0305568305,
+      "exposed_vs_control": -0.626774039
+    },
+    {
+      "feature": "f6",
+      "assigned_vs_control": -0.0404480688,
+      "exposed_vs_control": -1.3632175635
+    },
+    {
+      "feature": "f7",
+      "assigned_vs_control": 0.0212695302,
+      "exposed_vs_control": 0.5832777395
+    },
+    {
+      "feature": "f8",
+      "assigned_vs_control": -0.022433336,
+      "exposed_vs_control": -0.9956809876
+    },
+    {
+      "feature": "f9",
+      "assigned_vs_control": 0.0240010577,
+      "exposed_vs_control": 0.8617677422
+    },
+    {
+      "feature": "f10",
+      "assigned_vs_control": 0.010563462,
+      "exposed_vs_control": 0.4053045062
+    },
+    {
+      "feature": "f11",
+      "assigned_vs_control": -0.0051595285,
+      "exposed_vs_control": -0.3196374409
+    }
+  ],
+  "estimates": [
+    {
+      "outcome": "conversion",
+      "n_control": 2096937,
+      "n_assigned": 11882655,
+      "control_rate": 0.001937588,
+      "assigned_rate": 0.0030894611,
+      "naive_pp": 5.1846518922,
+      "itt_pp": 0.1151873052,
+      "itt_se_pp": 0.003437169,
+      "itt_ci_low_pp": 0.1084504539,
+      "itt_ci_high_pp": 0.1219241565,
+      "itt_pvalue": 3.194807477e-246,
+      "first_stage": 0.0360367275,
+      "first_stage_se": 5.40687e-05,
+      "first_stage_F_robust": 444220.2064865166,
+      "cov_itt_y_d": 2e-10,
+      "late_pp": 3.1963863886,
+      "late_se_pp": 0.0951030372,
+      "late_ci_low_pp": 3.0099844356,
+      "late_ci_high_pp": 3.3827883416
+    },
+    {
+      "outcome": "visit",
+      "n_control": 2096937,
+      "n_assigned": 11882655,
+      "control_rate": 0.0382009569,
+      "assigned_rate": 0.04854336,
+      "naive_pp": 37.6336701997,
+      "itt_pp": 1.0342403129,
+      "itt_se_pp": 0.0146316451,
+      "itt_ci_low_pp": 1.0055622886,
+      "itt_ci_high_pp": 1.0629183372,
+      "itt_pvalue": 0.0,
+      "first_stage": 0.0360367275,
+      "first_stage_se": 5.40687e-05,
+      "first_stage_F_robust": 444220.2064865083,
+      "cov_itt_y_d": 1.1e-09,
+      "late_pp": 28.6996180058,
+      "late_se_pp": 0.4022446869,
+      "late_ci_low_pp": 27.9112184195,
+      "late_ci_high_pp": 29.4880175922
+    }
+  ],
+  "n": 13979592,
+  "assignment_rate": 0.8500001287591226,
+  "control_exposed": 0,
+  "integrity_passed": true
+}

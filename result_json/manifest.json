@@ -1,0 +1,27 @@
+{
+  "files": {
+    "data/phase1_results.json": {
+      "sha256": "08b457ac7e0254b77ecb7ce74638ac885cf8aa37a7a4f085295d28d01b151224",
+      "bytes": 5573
+    },
+    "data/phase2_results.json": {
+      "sha256": "be847044239da71bc2ab28f9fbd8b4b86cb315612a5f477ea868accafd0fc390",
+      "bytes": 182937
+    },
+    "data/phase3_results.json": {
+      "sha256": "23c942463b9178de5ae90fda7b4834b8573a9204bba468b904008a8244d5e693",
+      "bytes": 637491
+    },
+    "data/phase4_results.json": {
+      "sha256": "0486bf7cf4c9150266f8a2298d53234bf0d38e858bd999cca3171409b980b07c",
+      "bytes": 1798252
+    },
+    "data/phase5_results.json": {
+      "sha256": "186d7bc224130590e500fa67e91bdd59fa1e4206a2d73ceeb6fb40e669395ce4",
+      "bytes": 581491
+    }
+  },
+  "original_policy_sha256": "b321f46b673c9cf7824701d26912cd1c9bf55d93562bef481e9a958f8f44687c",
+  "corrected_policy_sha256": "c12ebbd648529470d95cfd9f6026b4feb05f59b3a84774c04be7f1c3c461b133",
+  "note": "Phase 5 originally recorded the original policy hash; corrected threshold hash is recorded separately when available. Aggregate exports only."
+}
